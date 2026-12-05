@@ -128,6 +128,23 @@ int getlenght(char* str) {
     return i;
 }
 
+int intlength(int in) {
+    uint8_t c = 0;
+    int dummyint = in;
+    if (dummyint == 0) {
+        return 1;
+    }
+    while (dummyint > 1) {
+        dummyint = dummyint/10;
+        c++;
+    }
+    while (dummyint < -1) {
+        dummyint = dummyint/10;
+        c++;
+    }
+    return (int)c;
+}
+
 void strcomb(char a[], char b[]) {
     int combinedlenght = getlenght(a) + getlenght(b);
     char temp[combinedlenght + 1];
@@ -174,7 +191,7 @@ void u64_to_hex(uint64_t value, char *text) {
     text[1] = 'x';
 
     for (int i = 0; i < 16; i++) {
-        text[i + 2] = hex[(value >> (60 - i * 4)) & 0xF];
+        text[i + 2] = hex[(value >> (60 - i * 4 )) & 0xF];
     }
 
     text[18] = '\0';
@@ -321,6 +338,10 @@ void write(char* text, int color, bool light) {
     }
 }
 
+void wipeline() {
+    
+}
+
 //so far color pallete!
 
 // white - Informative
@@ -346,7 +367,7 @@ void killcores(void) {
     
 }
 
-void panic(int vector, int cr2, int errorcode) {
+void panic(uint64_t vector, uint64_t cr2, uint64_t errorcode) {
     write("\033[2J\033[H", 7, true);
 
     for (int i = 0; i < 160; i++) {
@@ -528,20 +549,143 @@ void panic(int vector, int cr2, int errorcode) {
     write("█", 1, true);
     write("█", 1, true);
 
+    int gap = 0;
+    write("  ERROR:", 1, true);
+
     switch (vector) {
+        case 0:
+            write(" DIVISION_ERROR (#DE)", 1, true);
+            gap = 148-21;
+            break;
+        case 6:
+            write(" INVALID_OPERATION (#DF)", 1, true);
+            gap = 148-24;
+            break;
         case 8:
-            write("  ERROR_HANDLE_FAIL (#DF)");
+            write(" ERROR_HANDLING_FAIL (#DF)", 1, true);
+            gap = 148-24;
+            break;
         case 10:
-            
+            write(" UNEXPECTED_TSS_FAULT (#TS)", 1, true);
+            gap = 148-28;
+            break;
+        case 11:
+            write( "SEGMENT_NOT_PRESENT (#NP)", 1, true);
+            gap = 148-27;
+            break;
+        case 12:
+            write(" STACK_FAIL (#SS)", 1, true);
+            gap = 148-17;
+            break;
         case 13:
-            write("  GENERAL_PROTECTION_FAULT");
+            write(" GENERAL_PROTECTION_FAULT (#GP)", 1, true);
+            gap = 148-31;
+            break;
         case 14:
-            write("  PAGE_FAULT");
+            write(" PAGE_FAULT (#PF)", 1, true);
+            gap = 148-17;
+            break;
         case 18:
-            write("  HARDWARE_RETURN_LOSS (#MC)")
+            write(" HARDWARE_RETURN_LOSS (#MC)", 1, true);
+            gap = 148-27;
+            break;
+        case 21:
+            uint64_t code = (uint64_t)errorcode;
+            uint64_t maskedcode = code & 0x1;
+            if (maskedcode = 0) {
+                write(" JUMPED_INSTRUCTION_IS_INVALID (#CP)", 1, true);
+                gap = 148-36;
+            } else {
+                write("  RETURN_UNMATCHED (#CP)", 1, true);
+                gap = 148-24;
+            }
+            break;
+        case 1000:
+            write("  IMPOSSIBLE FAULT, OR MISSMATCH OF KERNEL-HARDWARE UPDATE", 1, true);
+            gap = 148-58;
+            break;
+        default:
+            write("  UNKNOWN_ERROR_PANIC", 1, true);
+            gap = 148-21;
+            break;
+    }
+    for (int i = 0; i < gap; i++) {
+        write(" ", 1, false);
     }
     write("█", 1, true);
     nwrite("█", 1, true);
+
+
+
+    write("█", 1, true);
+    write("█", 1, true);
+
+    char* crdummy[16];
+    u64_to_hex(cr2, crdummy);
+    char* crdummy2[25] = {NULL};
+    strcomb(crdummy2, "  CR2: ");
+
+    strcomb(crdummy2, crdummy);
+
+    write(crdummy2, 1, true);
+    for (int i = 0; i < 156-25; i++) {
+        write(" ", 1, true);
+    }
+
+    write("█", 1, true);
+    nwrite("█", 1, true);
+
+
+
+    write("█", 1, true);
+    write("█", 1, true);
+
+    char* vcdummy[16];
+    u64_to_hex(vector, vcdummy);
+    char* vcdummy2[25] = {NULL};
+    strcomb(vcdummy2, "  VCT: ");
+
+    strcomb(vcdummy2, vcdummy);
+
+    write(vcdummy2, 1, true);
+    for (int i = 0; i < 156-25; i++) {
+        write(" ", 1, true);
+    }
+
+    write("█", 1, true);
+    nwrite("█", 1, true);
+
+
+
+    write("█", 1, true);
+    write("█", 1, true);
+
+    char* erdummy[16];
+    u64_to_hex(errorcode, erdummy);
+    char* erdummy2[25] = {NULL};
+    strcomb(erdummy2, "  ERR: ");
+
+    strcomb(erdummy2, erdummy);
+
+    write(erdummy2, 1, true);
+    for (int i = 0; i < 156-25; i++) {
+        write(" ", 1, true);
+    }
+
+    write("█", 1, true);
+    nwrite("█", 1, true);
+
+
+    write("█", 1, true);
+    write("█", 1, true);
+
+   for (int i = 0; i < 156; i++) {
+        write(" ", 1, true);
+    }
+
+    write("█", 1, true);
+    nwrite("█", 1, true);
+
     
     for (int i = 0; i < 160; i++) {
         write("█", 1, true);
@@ -557,7 +701,7 @@ void _start(void) {
         hcf();
     }
 
-    init_gdt();
+    gdt_init();
 
     if (framebuffer_request.response == NULL
          || framebuffer_request.response->framebuffer_count < 1) {
@@ -584,14 +728,11 @@ void _start(void) {
             terminalavailable = true;
         }
     
-    write("Greetings from the ", 8, true);
-    write("K15² ", 3, true);
-    nwrite(" Kernel!", 8, true);
+    write("Greetings from ", 8, true);
+    write("Crystalline! ", 8, true);
     nwrite(" ", 8, true);
     
     InitiateIDT();
-
-    panic(0, 0, 1);
     
     hcf();
 
