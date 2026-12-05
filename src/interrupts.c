@@ -5,8 +5,16 @@
 struct IDT_entery idt[256];
 struct IDTP idtr;
 extern void exception_0(void);
+extern void exception_1(void);
+extern void exception_6(void);
+extern void exception_8(void);
+extern void exception_10(void);
+extern void exception_11(void);
+extern void exception_12(void);
 extern void exception_13(void);
 extern void exception_14(void);
+extern void exception_18(void);
+extern void exception_21(void);
 
 void idt_set_gate(int vector, uint64_t handler_address, uint8_t attributes) {
 
@@ -27,38 +35,64 @@ void idt_set_gate(int vector, uint64_t handler_address, uint8_t attributes) {
 void general_handler(registers_t* r, uint64_t cr2) {
     switch (r->vector) {
         case 0:
-            nwrite("[EXC] Division Error (#DE)", 3, false);
-            r->rax = 0;
-            r->rdx = 0;
-            r->rip += 3;
+            panic(0, cr2, r->error_code);
+            break;
+        case 1:
+            nwrite("  [EXP] Debug Exception", 2, true);
+            r->rflags &= ~0x100;
+            break;
+        case 6:
+            panic(6, cr2, r->error_code);
+            break;
+        case 8:
+            panic(8, cr2, r->error_code);
+            break;
+        case 10:
+            panic(10, cr2, r->error_code);
+            break;
+        case 11:
+            panic(11, cr2, r->error_code);
+            break;
+        case 12:
+            panic(12, cr2, r->error_code);
             break;
         case 13:
-            nwrite("[EXC] General Protection Fault (#GP)", 3, false);
+            panic(13, cr2, r->error_code);
             break;
         case 14:
-            nwrite("[EXC] Page Fault (#PF)", 3, false);
+            panic(14, cr2, r->error_code);
+            break;
+        case 18:
+            panic(18, cr2, r->error_code);
+            break;
+        case 21:
+            panic(21, cr2, r->error_code);
+            break;
+        default:
+            panic(999, cr2, r->error_code);
             break;
     }
-    char buf[19];
-    u64_to_hex(r->error_code, buf);
-    write("    [ERC] 0x", 3, false);
-    nwrite(buf, 3, false);
-    if (r->vector == 14) {
-        char cr2b[19];
-        u64_to_hex(cr2, cr2b);
-        write("    [CR2] 0x", 3, false);
-        nwrite(cr2b, 3, false);
-    }
+    hcf();
 }
 
 void InitiateIDT(void) {
     idt_set_gate(0, (uint64_t)exception_0, 0x8E);
+    idt_set_gate(1, (uint64_t)exception_1, 0x8E);
+    idt_set_gate(6, (uint64_t)exception_6, 0x8E);
+    idt_set_gate(8, (uint64_t)exception_8, 0x8E);
+    idt_set_gate(10, (uint64_t)exception_10, 0x8E);
+    idt_set_gate(11, (uint64_t)exception_11, 0x8E);
+    idt_set_gate(12, (uint64_t)exception_12, 0x8E);
     idt_set_gate(13, (uint64_t)exception_13, 0x8E);
     idt_set_gate(14, (uint64_t)exception_14, 0x8E);
+    idt_set_gate(18, (uint64_t)exception_18, 0x8E);
+    idt_set_gate(21, (uint64_t)exception_21, 0x8E);
     
     idtr.limit = sizeof(idt) - 1;
     idtr.base = (uint64_t)&idt;
     __asm__ volatile ("lidt %0" : : "m"(idtr));
     nwrite("[LOAD] IDT loaded", 3, true);
+
+    __asm__ ("int $1");
 }
 
