@@ -3,7 +3,7 @@ CCompile = gcc
 Linker = ld
 ARM64_CCompile = clang
 ARM64_Linker = ld.lld
-ISO = Phosphor.iso
+ISO = Fluorite.iso
 ISOPackage = xorriso
 OVMF_CODE = ovmf/OVMF.fd
 VNC_PORT ?= 5900
@@ -18,24 +18,27 @@ CFLAGS = -Wall -Wextra -std=gnu11 \
 		 -mno-80387 -mno-mmx -mno-sse -mno-sse2 \
 		 -mcmodel=kernel \
 		 -march=x86-64 \
-		 -Isrc \
+		 -Isrc_x64 \
+		 -Wno-incompatible-pointer-types \
 		 -Ithird_party/flanterm/src
 
 LDFLAGS = -T linker.lds -nostdlib -z max-page-size=0x1000
 
 all: $(ISO)
 
-gdt.o: src/gdt.c
-	$(CCompile) $(CFLAGS) -c src/gdt.c -o gdt.o
+gdt.o: src_x64/gdt.c
+	$(CCompile) $(CFLAGS) -c src_x64/gdt.c -o gdt.o
 
-interrupts.o: src/interrupts.c
-	$(CCompile) $(CFLAGS) -c src/interrupts.c -o interrupts.o
+interrupts.o: src_x64/interrupts.c
+	$(CCompile) $(CFLAGS) -c src_x64/interrupts.c -o interrupts.o
 
-kernel.o: src/kernel.c
-	$(CCompile) $(CFLAGS) -c src/kernel.c -o kernel.o
+Crystalline.o: src_x64/kernel.c
+	$(CCompile) $(CFLAGS) -c src_x64/kernel.c -o kernel.o
 
-interrupts_asm.o: src/interrupts.s
-	$(AsmCompile) src/interrupts.s -f elf64 -o interrupts_asm.o
+interrupts_asm.o: src_x64/interrupts.s
+	$(AsmCompile) src_x64/interrupts.s -f elf64 -o interrupts_asm.o
+gdt_asm.o: src_x64/gdt.s
+	$(AsmCompile) src_x64/gdt.s -f elf64 -o gdt_asm.o
 
 flanterm.o: third_party/flanterm/src/flanterm.c
 	$(CCompile) $(CFLAGS) -c third_party/flanterm/src/flanterm.c -o flanterm.o
@@ -43,12 +46,12 @@ flanterm.o: third_party/flanterm/src/flanterm.c
 fb.o: third_party/flanterm/src/flanterm_backends/fb.c
 	$(CCompile) $(CFLAGS) -c third_party/flanterm/src/flanterm_backends/fb.c -o fb.o
 
-kernel.bin: gdt.o interrupts.o kernel.o interrupts_asm.o fb.o flanterm.o
-	$(Linker) $(LDFLAGS) gdt.o interrupts.o kernel.o interrupts_asm.o fb.o flanterm.o -o kernel.bin
+Crystalline.bin: gdt.o interrupts.o Crystalline.o interrupts_asm.o fb.o flanterm.o gdt_asm.o
+	$(Linker) $(LDFLAGS) gdt.o interrupts.o kernel.o interrupts_asm.o fb.o flanterm.o gdt_asm.o -o Crystalline.bin
 
-$(ISO): kernel.bin limine.conf cd-uefi.bin
+$(ISO): Crystalline.bin limine.conf cd-uefi.bin
 	mkdir -p iso_root/boot
-	cp kernel.bin iso_root/boot
+	cp Crystalline.bin iso_root/boot
 	cp limine.conf iso_root/boot
 	cp limine.conf iso_root
 	cp cd-uefi.bin iso_root/
@@ -62,7 +65,7 @@ import-github:
 	./scripts/import-to-github.sh
 
 start: clean
-	$(MAKE) Phosphor.iso
+	$(MAKE) Fluorite.iso
 	./run-vnc-workflow.sh
 #ignore this
 
